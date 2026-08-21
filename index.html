@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo — Content Engine</title>
+<meta name="description" content="Um arquivo de config vira vídeo vertical, thumbnail e copy. Peças reais geradas pelo motor, sem API paga.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='7' width='22' height='18' rx='3' fill='none' stroke='%233fdfe6' stroke-width='2'/%3E%3Cpath d='M14 13l6 3-6 3z' fill='%233fdfe6'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080b;--panel:#0e1117;--panel2:#11151d;--line:#1b2230;--line2:#26303d;
+  --txt:#e6edf6;--dim:#9fb0c4;--faint:#6b7c92;--acc:#3fdfe6;--ok:#48d597;--warn:#f2b544;--key:#c792ea;
+  --mono:ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --ui:system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+body{background:var(--bg);color:var(--txt);font-family:var(--ui);-webkit-font-smoothing:antialiased;
+  min-height:100vh;padding-bottom:60px}
+
+.demobar{background:#0b0d12;border-bottom:1px solid var(--line2);padding:8px 16px;font-size:12.5px;
+  color:var(--dim);display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.demobar b{color:var(--txt)}
+.demobar a{color:var(--acc);text-decoration:none;border-bottom:1px solid rgba(63,223,230,.35)}
+
+.box{max-width:1080px;margin:0 auto;padding:0 22px}
+header{padding:52px 0 34px;border-bottom:1px solid var(--line);margin-bottom:38px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:14px}
+h1{font-size:clamp(27px,4.4vw,42px);line-height:1.12;letter-spacing:-.025em;margin-bottom:15px;font-weight:700}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{font-size:16px;color:var(--dim);line-height:1.65;max-width:66ch}
+.lead b{color:var(--txt);font-weight:600}
+
+.stats{display:flex;gap:30px;flex-wrap:wrap;margin-top:26px;padding-top:24px;border-top:1px solid var(--line)}
+.stat .n{font-family:var(--mono);font-size:23px;font-weight:700;color:var(--acc);display:block}
+.stat .t{font-size:12px;color:var(--faint);margin-top:3px}
+
+h2{font-size:19px;margin-bottom:6px;letter-spacing:-.015em}
+.sub{font-size:13.5px;color:var(--faint);margin-bottom:22px;line-height:1.6}
+
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start;
+  margin-bottom:46px;padding-bottom:46px;border-bottom:1px solid var(--line)}
+.pair:last-of-type{border-bottom:0}
+@media(max-width:820px){.pair{grid-template-columns:1fr}}
+
+.code{background:var(--panel);border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.code .ch{padding:9px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;
+  color:var(--faint);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.code .ch b{color:var(--dim);font-weight:500}
+.code pre{padding:15px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.75;color:var(--dim)}
+.code .k{color:var(--key)}
+.code .s{color:var(--ok)}
+.code .c{color:#495a70;font-style:italic}
+
+.out{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:13px}
+.out .oh{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:11px;display:flex;justify-content:space-between}
+video{width:100%;border-radius:9px;display:block;background:#000;aspect-ratio:9/16}
+.dl{display:flex;gap:8px;margin-top:11px}
+.dl a{flex:1;text-align:center;font-family:var(--mono);font-size:11.5px;padding:8px;border-radius:7px;
+  border:1px solid var(--line2);color:var(--dim);text-decoration:none;transition:.13s}
+.dl a:hover{border-color:var(--acc);color:var(--acc)}
+
+.arrow{text-align:center;font-family:var(--mono);color:var(--faint);font-size:12.5px;margin:-26px 0 30px}
+.arrow b{color:var(--acc)}
+
+.how{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;margin-bottom:40px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;margin-top:20px}
+.step .n{font-family:var(--mono);font-size:11px;color:var(--acc);letter-spacing:.1em;margin-bottom:6px}
+.step b{display:block;font-size:14px;margin-bottom:5px}
+.step p{font-size:13px;color:var(--faint);line-height:1.6}
+
+footer{border-top:1px solid var(--line);padding:26px 0;text-align:center;font-size:13px;color:var(--faint)}
+footer a{color:var(--acc);text-decoration:none}
+</style>
+</head>
+<body>
+
+<div class="demobar">
+  <span><b>Demo</b> do Content Engine — as peças abaixo foram geradas pelo motor, não são mockup</span>
+  <span style="color:var(--line2)">·</span>
+  <a href="https://lo1ro.github.io/" target="_blank" rel="noopener">portfólio</a>
+</div>
+
+<div class="box">
+  <header>
+    <div class="eyebrow">Content Engine · ferramenta interna</div>
+    <h1>Um arquivo de config entra. <em>Vídeo, thumbnail e copy saem.</em></h1>
+    <p class="lead">
+      Motor próprio em Python que produz material de divulgação em escala —
+      <b>sem API paga, custo zero por peça</b>. Renderiza com pycairo quadro a quadro e
+      entrega ao ffmpeg por streaming, sem despejar PNG no disco.
+      Os dois exemplos abaixo saíram dele, do jeito que estão.
+    </p>
+    <div class="stats">
+      <div class="stat"><span class="n">1</span><span class="t">arquivo por projeto</span></div>
+      <div class="stat"><span class="n">R$ 0</span><span class="t">custo por peça gerada</span></div>
+      <div class="stat"><span class="n">3</span><span class="t">saídas: vídeo, thumb, copy</span></div>
+      <div class="stat"><span class="n">2</span><span class="t">templates: núcleo e falado</span></div>
+    </div>
+  </header>
+
+  <h2>Exemplo 1 — template <code style="color:var(--acc)">nucleo</code></h2>
+  <p class="sub">Vídeo montado a partir dos bullets, com duração fixa declarada no config.</p>
+  <div class="pair">
+    <div class="code">
+      <div class="ch"><b>projetos/jarvis.yaml</b><span>entrada</span></div>
+<pre><span class="k">projeto</span>: Jarvis
+<span class="k">subtitulo</span>: assistente de voz pessoal
+<span class="k">destaque</span>: <span class="s">"Fala, ouve, lembra e executa — no meu PC"</span>
+<span class="k">url</span>: github.com/Lo1ro/jarvis-showcase
+<span class="k">template</span>: nucleo
+<span class="k">duracao</span>: 8
+<span class="k">formatos</span>: [vertical]
+<span class="k">cor_primaria</span>: <span class="s">"#38bdf8"</span>
+<span class="k">bullets</span>:
+  - conversa por voz com resposta natural (TTS)
+  - memória persistente por assunto
+  - executa tarefas no computador
+<span class="k">copy</span>:
+  <span class="k">publico</span>: quem acompanha meus projetos de IA
+  <span class="k">dor</span>: assistente que só liga lâmpada e conta piada
+  <span class="k">resultado</span>: um Jarvis de verdade rodando localmente
+  <span class="k">cta</span>: Código e demo no meu GitHub.</pre>
+    </div>
+    <div class="out">
+      <div class="oh"><span>saída</span><span>9:16 · 8s</span></div>
+      <video controls preload="none" poster="midia/jarvis.png" playsinline>
+        <source src="midia/jarvis.mp4" type="video/mp4">
+      </video>
+      <div class="dl">
+        <a href="midia/jarvis.png" target="_blank" rel="noopener">thumbnail</a>
+        <a href="midia/jarvis.mp4" target="_blank" rel="noopener">mp4</a>
+      </div>
+    </div>
+  </div>
+
+  <h2>Exemplo 2 — template <code style="color:var(--acc)">falado</code></h2>
+  <p class="sub">
+    Aqui não existe <code>duracao</code>: quem manda no corte é a narração. O motor sintetiza a voz,
+    mede cada frase e monta o vídeo em cima do áudio — por isso o roteiro tem 7 frases e não 5,
+    para passar dos 25s, que é onde a janela boa do TikTok começa.
+  </p>
+  <div class="pair">
+    <div class="code">
+      <div class="ch"><b>projetos/atendente-falado.yaml</b><span>entrada</span></div>
+<pre><span class="c"># Sem `duracao`: quem define é o áudio.</span>
+<span class="k">projeto</span>: Atendente IA Falado
+<span class="k">subtitulo</span>: atendimento no WhatsApp 24/7
+<span class="k">template</span>: falado
+<span class="k">formatos</span>: [vertical]
+<span class="k">url</span>: lo1ro.github.io/atendente-ia-clinica-demo
+
+<span class="k">gancho</span>: <span class="s">"Sua clínica perde paciente às 22h"</span>
+<span class="k">voz</span>: pt-BR-AntonioNeural
+
+<span class="k">narracao</span>:
+  - <span class="s">"Toda noite chega mensagem no WhatsApp da clínica"</span>
+  - <span class="s">"E ninguém responde até o dia seguinte"</span>
+  - <span class="s">"Aí a pessoa marca em outro lugar, e você nem fica sabendo"</span>
+  - <span class="s">"Eu montei um atendente que responde na hora"</span>
+  <span class="c">  … mais 3 frases</span></pre>
+    </div>
+    <div class="out">
+      <div class="oh"><span>saída</span><span>9:16 · narrado</span></div>
+      <video controls preload="none" poster="midia/falado.png" playsinline>
+        <source src="midia/falado.mp4" type="video/mp4">
+      </video>
+      <div class="dl">
+        <a href="midia/falado.png" target="_blank" rel="noopener">thumbnail</a>
+        <a href="midia/falado.mp4" target="_blank" rel="noopener">mp4</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="how">
+    <h2 style="margin-bottom:4px">Como o motor trabalha</h2>
+    <p class="sub" style="margin-bottom:0">Um comando, três artefatos.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">01</div><b>Lê o config</b>
+        <p>Um YAML declara texto, cores, template e formatos. Nenhuma linha de código por projeto.</p>
+      </div>
+      <div class="step">
+        <div class="n">02</div><b>Desenha quadro a quadro</b>
+        <p>pycairo compõe cada frame em memória — tipografia, máscara, animação dos bullets.</p>
+      </div>
+      <div class="step">
+        <div class="n">03</div><b>Entrega por streaming</b>
+        <p>Os frames vão direto pro ffmpeg pela stdin. Nada de milhares de PNG no disco.</p>
+      </div>
+      <div class="step">
+        <div class="n">04</div><b>Gera copy junto</b>
+        <p>Sai também o texto de post pronto pra publicação, no mesmo comando.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="box">
+    Ferramenta interna de <b style="color:var(--dim)">João Vitor Rizzieri</b> ·
+    <a href="https://lo1ro.github.io/">portfólio</a>
+  </div>
+</footer>
+
+</body>
+</html>
